@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taiwan Disaster Dispatch</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#1c2733;--muted:#5b6b7a;--line:#d9e1e8;--accent:#b3261e;--accent2:#14532d;--blue:#1d4ed8}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans TC",sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#7f1d1d;color:#fff;padding:18px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}
+header h1{margin:0;font-size:24px}header .sub{opacity:.92;margin-top:4px;font-size:14px;max-width:900px}
+main{max-width:1280px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{margin:0 0 8px;font-size:18px}.hint{color:var(--muted);font-size:13px;line-height:1.6}
+.warn{background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:12px 14px;line-height:1.7}
+.privacy{background:#ecfdf5;border:1px solid #34d399;border-radius:10px;padding:12px 14px;line-height:1.7}
+button,.btn{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font-size:14px}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.green{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+button:disabled{opacity:.5;cursor:default}
+.grid{display:grid;gap:12px}.cols2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.stat{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat b{display:block;font-size:26px}.stat span{color:var(--muted);font-size:13px}
+form{display:grid;gap:10px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:grid;gap:4px;font-size:13px;color:var(--muted);flex:1 1 150px}
+input,select,textarea{padding:8px;border:1px solid var(--line);border-radius:8px;font-size:14px;width:100%;background:#fff;color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+.badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line);background:#f8fafc;white-space:nowrap}
+.critical{background:#fee2e2;border-color:#fca5a5}.high{background:#ffedd5;border-color:#fdba74}
+.medium{background:#fef9c3;border-color:#fde047}.low{background:#dbeafe;border-color:#93c5fd}
+.demo{background:#ede9fe;border-color:#c4b5fd}
+#map{height:420px;border-radius:10px;border:1px solid var(--line);z-index:0}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin-top:8px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button.active{background:var(--ink);color:#fff}
+.progress{height:8px;background:#e5e7eb;border-radius:99px;overflow:hidden;min-width:90px}
+.progress i{display:block;height:100%;background:var(--accent2)}
+.msg{min-height:20px;font-size:14px}.msg.err{color:var(--accent)}.msg.ok{color:var(--accent2)}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:8px 16px 28px;line-height:1.7}
+.scroll{overflow-x:auto}
+@media(max-width:640px){header h1{font-size:20px}#map{height:320px}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 data-i18n="title"></h1>
+    <div class="sub" data-i18n="subtitle"></div>
+  </div>
+  <div class="row">
+    <button id="langBtn" type="button">English</button>
+    <button id="resetDemo" type="button" data-i18n="resetDemo"></button>
+  </div>
+</header>
+<main>
+  <div class="warn" data-i18n="disclaimer"></div>
+  <div class="privacy" data-i18n="privacy"></div>
+
+  <section class="card">
+    <h2 data-i18n="dashboard"></h2>
+    <div class="grid stats" id="statCards"></div>
+    <div class="grid cols2" style="margin-top:14px">
+      <div class="scroll"><h3 data-i18n="byCategory"></h3><table id="catTable"></table></div>
+      <div class="scroll"><h3 data-i18n="byCounty"></h3><table id="countyTable"></table></div>
+    </div>
+    <p class="hint" data-i18n="unitNote"></p>
+  </section>
+
+  <section class="card">
+    <h2 data-i18n="mapTitle"></h2>
+    <div class="row" style="margin-bottom:10px">
+      <label style="flex:0 1 220px"><span data-i18n="basemap"></span>
+        <select id="basemapSel"><option value="osm">OpenStreetMap</option><option value="nlsc">NLSC</option></select>
+      </label>
+    </div>
+    <div id="map"></div>
+    <div class="legend" id="legend"></div>
+    <p class="hint" data-i18n="mapHint"></p>
+  </section>
+
+  <nav class="tabs">
+    <button type="button" data-tab="demands" class="active" data-i18n="tabDemands"></button>
+    <button type="button" data-tab="supplies" data-i18n="tabSupplies"></button>
+    <button type="button" data-tab="matching" data-i18n="tabMatching"></button>
+  </nav>
+  <div class="msg" id="msg"></div>
+
+  <section class="card" id="panel-demands">
+    <h2 data-i18n="demandFormTitle"></h2>
+    <form id="demandForm">
+      <div class="row">
+        <label><span data-i18n="county"></span><select name="county" class="countySel" required></select></label>
+        <label><span data-i18n="township"></span><input name="township" maxlength="50"></label>
+        <label><span data-i18n="area"></span><input name="area" maxlength="100"></label>
+      </div>
+      <div class="row">
+        <label><span data-i18n="category"></span><select name="category" class="catSel"></select></label>
+        <label><span data-i18n="item"></span><input name="item" required maxlength="100"></label>
+        <label><span data-i18n="quantity"></span><input name="quantity" type="number" min="0.01" step="any" required></label>
+        <label><span data-i18n="unit"></span><input name="unit" required maxlength="20"></label>
+        <label><span data-i18n="urgency"></span><select name="urgency" class="urgSel"></select></label>
+      </div>
+      <div class="row">
+        <label><span data-i18n="contactName"></span><input name="contact_name" maxlength="50"></label>
+        <label><span data-i18n="contactOpt"></span><input name="contact" maxlength="100"></label>
+        <label style="flex:2 1 240px"><span data-i18n="note"></span><input name="note" maxlength="500"></label>
+      </div>
+      <div><button class="primary" type="submit" data-i18n="publishDemand"></button></div>
+    </form>
+    <h3 data-i18n="demandList"></h3>
+    <div class="scroll"><table id="demandTable"></table></div>
+  </section>
+
+  <section class="card" id="panel-supplies" hidden>
+    <h2 data-i18n="supplyFormTitle"></h2>
+    <form id="supplyForm">
+      <div class="row">
+        <label><span data-i18n="providerType"></span><select name="provider_type" class="provSel"></select></label>
+        <label><span data-i18n="providerName"></span><input name="provider_name" required maxlength="100"></label>
+        <label><span data-i18n="county"></span><select name="county" class="countySel" required></select></label>
+        <label><span data-i18n="township"></span><input name="township" maxlength="50"></label>
+      </div>
+      <div class="row">
+        <label><span data-i18n="category"></span><select name="category" class="catSel"></select></label>
+        <label><span data-i18n="item"></span><input name="item" required maxlength="100"></label>
+        <label><span data-i18n="quantity"></span><input name="quantity" type="number" min="0.01" step="any" required></label>
+        <label><span data-i18n="unit"></span><input name="unit" required maxlength="20"></label>
+        <label><span data-i18n="etaHours"></span><input name="eta_hours" type="number" min="0" step="any"></label>
+        <label><span data-i18n="etaNote"></span><input name="eta_note" maxlength="100"></label>
+      </div>
+      <div class="row">
+        <label><span data-i18n="contactName"></span><input name="contact_name" maxlength="50"></label>
+        <label><span data-i18n="contactOpt"></span><input name="contact" maxlength="100"></label>
+        <label style="flex:2 1 240px"><span data-i18n="note"></span><input name="note" maxlength="500"></label>
+      </div>
+      <div><button class="green" type="submit" data-i18n="registerSupply"></button></div>
+    </form>
+    <h3 data-i18n="supplyList"></h3>
+    <div class="scroll"><table id="supplyTable"></table></div>
+  </section>
+
+  <section class="card" id="panel-matching" hidden>
+    <h2 data-i18n="matchingTitle"></h2>
+    <p class="hint" data-i18n="matchingHint"></p>
+    <div id="suggestions"></div>
+    <h3 data-i18n="matchList"></h3>
+    <div class="scroll"><table id="matchTable"></table></div>
+  </section>
+</main>
+<footer><span data-i18n="footer"></span></footer>
+
+<script>
+"use strict";
+const DICT = {
+zh:{title:"台灣災害統一調度媒合平台",subtitle:"災區需求 × 中央／地方／民間供給 統一登記、建議媒合、狀態追蹤與缺口儀表板（Rust axum，127.0.0.1:8909）",
+resetDemo:"重設示範資料",disclaimer:"非官方平台聲明：本平台為民間自建工具，不取代 119／110、縣市災害應變中心或任何官方調度管道。緊急狀況請先撥打 119；官方物資與人力調度請依災害應變中心指示。",
+privacy:"個資最小化：聯絡方式選填，公開頁面與 API 一律遮蔽顯示；原則上僅於媒合確認後，由調度人員將聯絡方式提供給媒合對方。本機無登入版本不經 HTTP 回傳原始聯絡方式；對外部署前請加登入與存取控制。",
+dashboard:"統計儀表板",byCategory:"依類別缺口",byCounty:"依縣市缺口",unitNote:"數量採各筆紀錄自身單位；跨單位加總僅供概覽，請以同品項／同單位明細判讀。",
+mapTitle:"需求地圖",basemap:"底圖",mapHint:"需求點以縣市中心座標呈現（內建 22 縣市座標），顏色依急迫度；點選標記看明細。底圖可切換 OpenStreetMap／國土測繪中心 NLSC。",
+tabDemands:"災區需求",tabSupplies:"支援供給",tabMatching:"媒合配對",
+demandFormTitle:"發布災區需求",supplyFormTitle:"登記支援供給",matchingTitle:"建議媒合與配對確認",
+matchingHint:"依類別（須相同）、品項相似度、同縣市／同區域、可覆蓋數量與可到達時間評分建議；確認媒合後即扣減需求剩餘量與供給可用量。",
+county:"縣市",township:"鄉鎮市區",area:"區域／地點",category:"類別",item:"品項",quantity:"數量",unit:"單位",urgency:"急迫度",
+contactName:"聯絡窗口（選填）",contactOpt:"聯絡方式（選填，公開遮蔽）",note:"備註",publishDemand:"發布需求",registerSupply:"登記供給",
+providerType:"供給來源",providerName:"單位／姓名",etaHours:"可到達時間（小時）",etaNote:"到達時間說明",
+demandList:"需求清單",supplyList:"供給清單",matchList:"媒合紀錄",
+footer:"創作者：HHHuang｜授權：MIT｜示範資料為合成情境（花蓮光復／馬太鞍啟發），標有「示範」者非真實需求或供給。",
+openDemands:"未結需求",gap:"需求缺口",fulfilment:"媒合覆蓋率",activeSupplies:"可用供給",matches:"媒合件數",criticalOpen:"緊急需求",
+cat_manpower:"人力",cat_goods:"物品",cat_equipment:"設備",
+urg_critical:"緊急",urg_high:"高",urg_medium:"中",urg_low:"低",
+prov_central:"中央機關",prov_local:"地方政府",prov_ngo:"民間團體",prov_public:"民眾",
+st_pending:"待媒合",st_matched:"已媒合",st_delivering:"配送中",st_completed:"完成",st_cancelled:"取消",
+st_active:"可用",st_exhausted:"已用罄",
+thCounty:"縣市",thItem:"品項",thNeeded:"需求",thFulfilled:"已媒合",thGap:"缺口",thSupplyAvail:"供給可用",thCategory:"類別",
+thUrgency:"急迫度",thStatus:"狀態",thContact:"聯絡（遮蔽）",thAction:"操作",thProvider:"供給者",thEta:"可到達",thScore:"分數",
+thDemand:"需求",thSupply:"供給",thQty:"媒合數量",
+demo:"示範",remaining:"剩餘",available:"可用",hours:"小時",confirmMatch:"確認媒合",cancel:"取消",
+toDelivering:"標記配送中",toCompleted:"標記完成",noData:"尚無資料",noCandidates:"無符合類別的可用供給",
+saved:"已儲存",matchedOk:"媒合完成，已扣減需求與供給",statusOk:"狀態已更新",resetOk:"已重設為示範資料",
+confirmReset:"確定要清除目前資料並重設為示範資料？",scoreWhy:"同縣市",progress:"進度"},
+en:{title:"Taiwan Disaster Unified Dispatch & Matching Platform",subtitle:"Disaster-area needs x central / local / civil-society offers: unified registry, suggested matching, status tracking and a gap dashboard (Rust axum, 127.0.0.1:8909)",
+resetDemo:"Reset demo data",disclaimer:"Unofficial platform notice: this is a community-built tool. It does not replace 119 / 110, county/city disaster response centers, or any official dispatch channel. In an emergency call 119 first; follow the disaster response center for official resources.",
+privacy:"Data minimisation: contact details are optional and always masked on public pages and in the API. In principle, dispatchers share contact details only with the matched counterpart after a match is confirmed. This no-login local build never returns raw contacts over HTTP; add authentication and access control before any public deployment.",
+dashboard:"Dashboard",byCategory:"Gap by category",byCounty:"Gap by county / city",unitNote:"Quantities use each record's own unit; cross-unit totals are indicative only. Judge by same-item, same-unit detail rows.",
+mapTitle:"Needs map",basemap:"Basemap",mapHint:"Demand points use built-in county/city centre coordinates (all 22), coloured by urgency; click a marker for detail. Switch the basemap between OpenStreetMap and NLSC (National Land Surveying and Mapping Center).",
+tabDemands:"Disaster needs",tabSupplies:"Support offers",tabMatching:"Matching",
+demandFormTitle:"Publish a disaster-area need",supplyFormTitle:"Register a support offer",matchingTitle:"Suggested matches and confirmation",
+matchingHint:"Candidates are scored by category (must match), item similarity, same county / region, coverable quantity and arrival time. Confirming a match deducts the demand remainder and the supply availability.",
+county:"County / city",township:"Township / district",area:"Area / place",category:"Category",item:"Item",quantity:"Quantity",unit:"Unit",urgency:"Urgency",
+contactName:"Contact name (optional)",contactOpt:"Contact (optional, masked publicly)",note:"Note",publishDemand:"Publish need",registerSupply:"Register offer",
+providerType:"Provider type",providerName:"Organisation / name",etaHours:"Arrival time (hours)",etaNote:"Arrival note",
+demandList:"Needs list",supplyList:"Offers list",matchList:"Match records",
+footer:"Creator: HHHuang | License: MIT | Demo records are a synthetic scenario (inspired by Hualien Guangfu / Matai'an); records marked Demo are not real needs or offers.",
+openDemands:"Open needs",gap:"Need gap",fulfilment:"Match coverage",activeSupplies:"Available offers",matches:"Matches",criticalOpen:"Critical needs",
+cat_manpower:"Manpower",cat_goods:"Goods",cat_equipment:"Equipment",
+urg_critical:"Critical",urg_high:"High",urg_medium:"Medium",urg_low:"Low",
+prov_central:"Central agency",prov_local:"Local government",prov_ngo:"Civil group / NGO",prov_public:"Member of the public",
+st_pending:"Pending",st_matched:"Matched",st_delivering:"Delivering",st_completed:"Completed",st_cancelled:"Cancelled",
+st_active:"Available",st_exhausted:"Exhausted",
+thCounty:"County / city",thItem:"Item",thNeeded:"Needed",thFulfilled:"Matched",thGap:"Gap",thSupplyAvail:"Supply available",thCategory:"Category",
+thUrgency:"Urgency",thStatus:"Status",thContact:"Contact (masked)",thAction:"Action",thProvider:"Provider",thEta:"Arrival",thScore:"Score",
+thDemand:"Need",thSupply:"Offer",thQty:"Matched qty",
+demo:"Demo",remaining:"Remaining",available:"Available",hours:"h",confirmMatch:"Confirm match",cancel:"Cancel",
+toDelivering:"Mark delivering",toCompleted:"Mark completed",noData:"No data yet",noCandidates:"No available offer in this category",
+saved:"Saved",matchedOk:"Match confirmed; need and offer deducted",statusOk:"Status updated",resetOk:"Demo data restored",
+confirmReset:"Clear current data and restore the demo dataset?",scoreWhy:"same county",progress:"Progress"}
+};
+// Display translations for the built-in synthetic demo records so the English
+// UI carries no untranslated demo text. User-entered values are shown as-is.
+const DEMO_EN = {
+"光復鄉":"Guangfu Township","鳳林鎮":"Fenglin Township","池上鄉":"Chishang Township","臺東市":"Taitung City",
+"吉安鄉":"Ji'an Township","關山鎮":"Guanshan Township","花蓮市":"Hualien City",
+"大馬村一帶（示範）":"Dama Village area (demo)","光復車站前進指揮所（示範）":"Guangfu Station forward command post (demo)",
+"大同村（示範）":"Datong Village (demo)","收容所（示範）":"Shelter (demo)","佛祖街一帶（示範）":"Fozu Street area (demo)",
+"備援集結點（示範）":"Backup staging point (demo)",
+"清淤志工":"Mud-clearing volunteers","飲用水 600ml":"Drinking water 600 ml","小型挖土機":"Mini excavator",
+"毛毯":"Blankets","醫療志工（護理）":"Medical volunteers (nursing)","沙包":"Sandbags",
+"人":"people","瓶":"bottles","台":"units","件":"pcs","包":"bags",
+"中央機關支援隊（示範）":"Central agency support team (demo)","鄰近縣市政府（示範）":"Neighbouring county government (demo)",
+"民間救災團體（示範）":"Civil disaster-relief group (demo)","民眾自發登記（示範）":"Public volunteer registration (demo)",
+"醫療志工團（示範）":"Medical volunteer team (demo)","鄉鎮公所備援（示範）":"Township office backup (demo)",
+"示範聯絡窗口":"Demo contact",
+"示範資料：協助住戶清理淤泥，需自備雨鞋手套":"Demo: help households clear mud; bring boots and gloves",
+"示範資料：供受災戶與志工飲用":"Demo: drinking water for affected residents and volunteers",
+"示範資料：巷道清淤，需操作手":"Demo: alley mud clearing, operator required",
+"示範資料：夜間保暖":"Demo: warmth at night",
+"示範資料：傷口照護與衛教":"Demo: wound care and health education",
+"示範資料：低窪地區預置":"Demo: pre-positioned for low-lying areas",
+"示範資料：含操作手與油料":"Demo: operator and fuel included",
+"示範資料：貨車直送":"Demo: direct truck delivery",
+"示範資料：已投保志工保險":"Demo: volunteer insurance in place",
+"示範資料：全新未拆封":"Demo: new and unopened",
+"示範資料：具護理師證書":"Demo: licensed nurses",
+"示範資料：可自載運送":"Demo: self-transport available"
+};
+let lang = localStorage.getItem("taiwan-disaster-dispatch-lang") || "zh";
+const t = () => DICT[lang];
+const dv = v => (lang === "en" && DEMO_EN[v]) ? DEMO_EN[v] : (v || "");
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = v => Number(v || 0).toLocaleString(lang === "en" ? "en-US" : "zh-TW");
+let counties = [], demands = [], supplies = [], matches = [], stats = null, suggestions = [];
+let map = null, markerLayer = null, baseLayer = null;
+
+async function api(path, opts) {
+  const r = await fetch(path, Object.assign({headers:{"content-type":"application/json"}}, opts || {}));
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || ("HTTP " + r.status));
+  return data;
+}
+function showMsg(text, ok) {
+  const el = document.getElementById("msg");
+  el.textContent = text || "";
+  el.className = "msg " + (text ? (ok ? "ok" : "err") : "");
+}
+const countyName = r => lang === "en" ? (r.county_en || r.county) : (r.county_zh || r.county);
+const badge = (cls, text) => `<span class="badge ${cls}">${esc(text)}</span>`;
+const demoBadge = r => r.demo ? " " + badge("demo", t().demo) : "";
+
+function fillSelects() {
+  document.querySelectorAll(".countySel").forEach(sel => {
+    const cur = sel.value;
+    sel.innerHTML = counties.map(c => `<option value="${c.code}">${esc(lang === "en" ? c.en : c.zh)}</option>`).join("");
+    if (cur) sel.value = cur;
+  });
+  document.querySelectorAll(".catSel").forEach(sel => {
+    const cur = sel.value;
+    sel.innerHTML = ["manpower","goods","equipment"].map(c => `<option value="${c}">${t()["cat_"+c]}</option>`).join("");
+    if (cur) sel.value = cur;
+  });
+  document.querySelectorAll(".urgSel").forEach(sel => {
+    const cur = sel.value || "medium";
+    sel.innerHTML = ["critical","high","medium","low"].map(u => `<option value="${u}">${t()["urg_"+u]}</option>`).join("");
+    sel.value = cur;
+  });
+  document.querySelectorAll(".provSel").forEach(sel => {
+    const cur = sel.value;
+    sel.innerHTML = ["central","local","ngo","public"].map(p => `<option value="${p}">${t()["prov_"+p]}</option>`).join("");
+    if (cur) sel.value = cur;
+  });
+}
+
+function renderStats() {
+  if (!stats) return;
+  const tot = stats.totals;
+  const cards = [
+    [tot.open_demands, t().openDemands], [num(tot.gap), t().gap],
+    [Math.round((tot.fulfilment_rate || 0) * 100) + "%", t().fulfilment],
+    [tot.active_supplies, t().activeSupplies], [tot.matches, t().matches],
+    [stats.open_by_urgency.critical, t().criticalOpen]
+  ];
+  document.getElementById("statCards").innerHTML =
+    cards.map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
+  document.getElementById("catTable").innerHTML =
+    `<tr><th>${t().thCategory}</th><th>${t().thNeeded}</th><th>${t().thFulfilled}</th><th>${t().thGap}</th><th>${t().thSupplyAvail}</th></tr>` +
+    stats.by_category.map(r => `<tr><td>${t()["cat_"+r.category]}</td><td>${num(r.needed)}</td><td>${num(r.fulfilled)}</td><td><b>${num(r.gap)}</b></td><td>${num(r.supply_available)}</td></tr>`).join("");
+  document.getElementById("countyTable").innerHTML =
+    `<tr><th>${t().thCounty}</th><th>${t().openDemands}</th><th>${t().thNeeded}</th><th>${t().thGap}</th><th>${t().thSupplyAvail}</th></tr>` +
+    (stats.by_county.length ? stats.by_county.map(r =>
+      `<tr><td>${esc(countyName(r))}</td><td>${r.open_demands}</td><td>${num(r.needed)}</td><td><b>${num(r.gap)}</b></td><td>${num(r.supply_available)}</td></tr>`).join("")
+      : `<tr><td colspan="5">${t().noData}</td></tr>`);
+}
+
+const URG_COLOR = {critical:"#dc2626", high:"#ea580c", medium:"#ca8a04", low:"#2563eb"};
+function renderMap() {
+  document.getElementById("legend").innerHTML =
+    ["critical","high","medium","low"].map(u =>
+      `<span><span class="dot" style="background:${URG_COLOR[u]}"></span>${t()["urg_"+u]}</span>`).join("");
+  if (typeof L === "undefined") return; // offline: tables still work
+  if (!map) {
+    map = L.map("map").setView([23.7, 120.95], 7);
+    setBasemap(document.getElementById("basemapSel").value);
+    markerLayer = L.layerGroup().addTo(map);
+  }
+  markerLayer.clearLayers();
+  // Slight per-county jitter so multiple demands in one county stay visible.
+  const seen = {};
+  demands.filter(d => d.status !== "cancelled" && d.lat != null).forEach(d => {
+    const n = seen[d.county] = (seen[d.county] || 0) + 1;
+    const off = (n - 1) * 0.035;
+    L.circleMarker([d.lat + off, d.lng + off], {
+      radius: 10, color: "#fff", weight: 2, fillColor: URG_COLOR[d.urgency] || "#666", fillOpacity: 0.9
+    }).bindPopup(`<b>${esc(countyName(d))} ${esc(dv(d.township))}</b><br>${esc(dv(d.item))}: ${num(d.remaining)} / ${num(d.quantity)} ${esc(dv(d.unit))}<br>${t()["urg_"+d.urgency]} | ${t()["st_"+d.status]}${d.demo ? " | " + t().demo : ""}`)
+      .addTo(markerLayer);
+  });
+}
+function setBasemap(kind) {
+  if (!map || typeof L === "undefined") return;
+  if (baseLayer) map.removeLayer(baseLayer);
+  baseLayer = kind === "nlsc"
+    ? L.tileLayer("https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}",
+        {attribution: "NLSC", maxZoom: 19})
+    : L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {attribution: "&copy; OpenStreetMap contributors", maxZoom: 19});
+  baseLayer.addTo(map);
+  if (markerLayer) markerLayer.bringToFront();
+}
+
+function renderDemands() {
+  const head = `<tr><th>${t().thCounty}</th><th>${t().thCategory}</th><th>${t().thItem}</th><th>${t().thNeeded}</th><th>${t().progress}</th><th>${t().thUrgency}</th><th>${t().thStatus}</th><th>${t().thContact}</th><th>${t().thAction}</th></tr>`;
+  document.getElementById("demandTable").innerHTML = head + (demands.length ? demands.map(d => {
+    const pct = d.quantity > 0 ? Math.min(100, Math.round(d.fulfilled / d.quantity * 100)) : 0;
+    const canCancel = !["cancelled","completed"].includes(d.status);
+    return `<tr><td>${esc(countyName(d))}<br><span class="hint">${esc(dv(d.township))} ${esc(dv(d.area))}</span>${demoBadge(d)}</td>
+      <td>${t()["cat_"+d.category]}</td><td>${esc(dv(d.item))}<br><span class="hint">${esc(dv(d.note))}</span></td>
+      <td>${num(d.quantity)} ${esc(dv(d.unit))}<br><span class="hint">${t().remaining} ${num(d.remaining)}</span></td>
+      <td><div class="progress"><i style="width:${pct}%"></i></div>${pct}%</td>
+      <td>${badge(d.urgency, t()["urg_"+d.urgency])}</td><td>${badge("", t()["st_"+d.status])}</td>
+      <td>${esc(dv(d.contact_name))}<br><span class="hint">${esc(d.contact_masked)}</span></td>
+      <td>${canCancel ? `<button type="button" data-cancel-demand="${d.id}">${t().cancel}</button>` : ""}</td></tr>`;
+  }).join("") : `<tr><td colspan="9">${t().noData}</td></tr>`);
+}
+
+function renderSupplies() {
+  const head = `<tr><th>${t().thProvider}</th><th>${t().thCounty}</th><th>${t().thCategory}</th><th>${t().thItem}</th><th>${t().available}</th><th>${t().thEta}</th><th>${t().thStatus}</th><th>${t().thContact}</th><th>${t().thAction}</th></tr>`;
+  document.getElementById("supplyTable").innerHTML = head + (supplies.length ? supplies.map(s => {
+    const eta = s.eta_hours != null ? `${num(s.eta_hours)} ${t().hours}` : esc(dv(s.eta_note));
+    return `<tr><td>${esc(dv(s.provider_name))}<br><span class="hint">${t()["prov_"+s.provider_type]}</span>${demoBadge(s)}</td>
+      <td>${esc(countyName(s))}<br><span class="hint">${esc(dv(s.township))}</span></td>
+      <td>${t()["cat_"+s.category]}</td><td>${esc(dv(s.item))}<br><span class="hint">${esc(dv(s.note))}</span></td>
+      <td>${num(s.available)} / ${num(s.quantity)} ${esc(dv(s.unit))}</td><td>${eta}</td>
+      <td>${badge("", t()["st_"+s.status])}</td>
+      <td>${esc(dv(s.contact_name))}<br><span class="hint">${esc(s.contact_masked)}</span></td>
+      <td>${s.status !== "cancelled" ? `<button type="button" data-cancel-supply="${s.id}">${t().cancel}</button>` : ""}</td></tr>`;
+  }).join("") : `<tr><td colspan="9">${t().noData}</td></tr>`);
+}
+
+function renderMatching() {
+  const box = document.getElementById("suggestions");
+  box.innerHTML = suggestions.length ? suggestions.map(g => {
+    const d = g.demand;
+    const rows = g.candidates.length ? g.candidates.map(c => {
+      const s = c.supply;
+      return `<tr><td><b>${c.score}</b>${c.same_county ? `<br><span class="hint">${t().scoreWhy}</span>` : ""}</td>
+        <td>${esc(dv(s.provider_name))} (${t()["prov_"+s.provider_type]})<br><span class="hint">${esc(countyName(s))} ${esc(dv(s.item))}</span></td>
+        <td>${num(s.available)} ${esc(dv(s.unit))}</td>
+        <td>${s.eta_hours != null ? num(s.eta_hours) + " " + t().hours : "-"}</td>
+        <td><input type="number" min="0.01" step="any" value="${c.suggested_quantity}" id="qty-${d.id}-${s.id}" style="width:110px"></td>
+        <td><button type="button" class="primary" data-match="${d.id}|${s.id}">${t().confirmMatch}</button></td></tr>`;
+    }).join("") : `<tr><td colspan="6">${t().noCandidates}</td></tr>`;
+    return `<h3>${esc(countyName(d))} ${esc(dv(d.township))} | ${esc(dv(d.item))} (${t()["cat_"+d.category]}, ${t()["urg_"+d.urgency]}) - ${t().remaining} ${num(d.remaining)} ${esc(dv(d.unit))}${demoBadge(d)}</h3>
+      <div class="scroll"><table><tr><th>${t().thScore}</th><th>${t().thSupply}</th><th>${t().available}</th><th>${t().thEta}</th><th>${t().thQty}</th><th>${t().thAction}</th></tr>${rows}</table></div>`;
+  }).join("") : `<p class="hint">${t().noData}</p>`;
+
+  const dById = Object.fromEntries(demands.map(d => [d.id, d]));
+  const sById = Object.fromEntries(supplies.map(s => [s.id, s]));
+  const head = `<tr><th>${t().thDemand}</th><th>${t().thSupply}</th><th>${t().thQty}</th><th>${t().thStatus}</th><th>${t().thAction}</th></tr>`;
+  document.getElementById("matchTable").innerHTML = head + (matches.length ? matches.map(m => {
+    const d = dById[m.demand_id], s = sById[m.supply_id];
+    const actions = [];
+    if (m.status === "matched") actions.push(`<button type="button" data-match-status="${m.id}|delivering">${t().toDelivering}</button>`);
+    if (m.status === "matched" || m.status === "delivering") {
+      actions.push(`<button type="button" data-match-status="${m.id}|completed">${t().toCompleted}</button>`);
+      actions.push(`<button type="button" data-match-status="${m.id}|cancelled">${t().cancel}</button>`);
+    }
+    return `<tr><td>${d ? esc(countyName(d)) + " " + esc(dv(d.item)) : m.demand_id}${demoBadge(m)}</td>
+      <td>${s ? esc(dv(s.provider_name)) : m.supply_id}</td>
+      <td>${num(m.quantity)} ${esc(dv(m.unit))}</td><td>${badge("", t()["st_"+m.status])}</td>
+      <td>${actions.join(" ")}</td></tr>`;
+  }).join("") : `<tr><td colspan="5">${t().noData}</td></tr>`);
+}
+
+function renderAll() {
+  fillSelects(); renderStats(); renderMap(); renderDemands(); renderSupplies(); renderMatching();
+}
+
+let applyingI18n = false;
+function applyI18n() {
+  applyingI18n = true;
+  document.documentElement.lang = lang === "en" ? "en" : "zh-Hant";
+  document.title = t().title;
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t()[el.dataset.i18n] || ""; });
+  document.getElementById("langBtn").textContent = lang === "en" ? "繁體中文" : "English";
+  applyingI18n = false;
+}
+// Translate any [data-i18n] nodes added later (dictionary i18n + observer).
+new MutationObserver(muts => {
+  if (applyingI18n) return;
+  for (const m of muts) for (const n of m.addedNodes) {
+    if (n.nodeType !== 1) continue;
+    const nodes = n.matches && n.matches("[data-i18n]") ? [n] : (n.querySelectorAll ? n.querySelectorAll("[data-i18n]") : []);
+    nodes.forEach(el => { const v = t()[el.dataset.i18n]; if (v && el.textContent !== v) el.textContent = v; });
+  }
+}).observe(document.body, {childList: true, subtree: true});
+
+async function loadAll() {
+  const [c, d, s, m, st, sg] = await Promise.all([
+    api("/api/counties"), api("/api/demands"), api("/api/supplies"),
+    api("/api/matches"), api("/api/stats"), api("/api/suggestions")
+  ]);
+  counties = c.counties; demands = d.demands; supplies = s.supplies;
+  matches = m.matches; stats = st; suggestions = sg.suggestions;
+  renderAll();
+}
+async function act(fn, okText) {
+  try { await fn(); await loadAll(); showMsg(okText, true); }
+  catch (e) { showMsg(e.message, false); }
+}
+
+document.getElementById("langBtn").addEventListener("click", () => {
+  lang = lang === "en" ? "zh" : "en";
+  localStorage.setItem("taiwan-disaster-dispatch-lang", lang);
+  applyI18n(); renderAll();
+});
+document.getElementById("resetDemo").addEventListener("click", () => {
+  if (confirm(t().confirmReset)) act(() => api("/api/demo/reset", {method: "POST", body: "{}"}), t().resetOk);
+});
+document.getElementById("basemapSel").addEventListener("change", e => setBasemap(e.target.value));
+document.querySelectorAll("[data-tab]").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b === btn));
+  ["demands","supplies","matching"].forEach(k =>
+    document.getElementById("panel-" + k).hidden = k !== btn.dataset.tab);
+  if (map) setTimeout(() => map.invalidateSize(), 50);
+}));
+document.getElementById("demandForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target).entries());
+  f.quantity = Number(f.quantity);
+  act(async () => { await api("/api/demands", {method: "POST", body: JSON.stringify(f)}); e.target.reset(); }, t().saved);
+});
+document.getElementById("supplyForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target).entries());
+  f.quantity = Number(f.quantity);
+  f.eta_hours = f.eta_hours === "" ? null : Number(f.eta_hours);
+  act(async () => { await api("/api/supplies", {method: "POST", body: JSON.stringify(f)}); e.target.reset(); }, t().saved);
+});
+document.body.addEventListener("click", e => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  if (btn.dataset.cancelDemand)
+    act(() => api(`/api/demands/${btn.dataset.cancelDemand}/status`, {method: "POST", body: JSON.stringify({status: "cancelled"})}), t().statusOk);
+  else if (btn.dataset.cancelSupply)
+    act(() => api(`/api/supplies/${btn.dataset.cancelSupply}/status`, {method: "POST", body: JSON.stringify({status: "cancelled"})}), t().statusOk);
+  else if (btn.dataset.match) {
+    const [demand_id, supply_id] = btn.dataset.match.split("|");
+    const quantity = Number(document.getElementById(`qty-${demand_id}-${supply_id}`).value);
+    act(() => api("/api/matches", {method: "POST", body: JSON.stringify({demand_id, supply_id, quantity})}), t().matchedOk);
+  } else if (btn.dataset.matchStatus) {
+    const [id, status] = btn.dataset.matchStatus.split("|");
+    act(() => api(`/api/matches/${id}/status`, {method: "POST", body: JSON.stringify({status})}), t().statusOk);
+  }
+});
+
+applyI18n();
+loadAll().catch(e => showMsg(e.message, false));
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+[Unit]
+Description=Taiwan Disaster Unified Dispatch and Matching Platform (Rust axum)
+After=network.target
+
+[Service]
+Environment=MIMALLOC_ARENA_EAGER_COMMIT=0 MIMALLOC_PURGE_DELAY=0
+ExecStart=/home/thoroughbred78/projects/taiwan-disaster-dispatch/target/release/taiwan-disaster-dispatch
+WorkingDirectory=/home/thoroughbred78/projects/taiwan-disaster-dispatch
+Environment=IDLE_TIMEOUT_SECS=600
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
