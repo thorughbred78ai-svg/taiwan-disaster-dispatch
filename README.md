@@ -230,3 +230,10 @@ The global allocator is [mimalloc](https://github.com/microsoft/mimalloc) (featu
 - Cross-unit quantity totals are indicative only; match scoring is a heuristic (item similarity / region / quantity / arrival time), not an optimiser
 - Single-host JSON persistence suits small-scale dispatch; for large scale or concurrent editors, move to a database with transactions
 - Demo records are synthetic; for real use, reset and enter real data, or back up and remove `data/state.json` to start empty
+
+<!-- related-projects -->
+## 相關專案 / Related projects
+
+- 台灣水資源開放系列入口 / Taiwan Water Open Series portal: https://github.com/thorughbred78ai-svg/taiwan-water-open-series
+- 全部公開專案 / All public projects: https://github.com/thorughbred78ai-svg?tab=repositories
+- 創作者 / Creator: HHHuang（MIT License）
