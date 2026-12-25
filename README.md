@@ -117,6 +117,10 @@ curl http://127.0.0.1:8909/                                      # 首次連線�
 
 ---
 
+## Telegram 查詢與推播範例
+
+[`telegram/`](telegram/) 提供標準函式庫 Python Bot 範例：`/stats`、`/demands`、`/supplies`、`/urgent` 唯讀查詢與新需求訂閱推播。token 只走環境變數、chat id 白名單，詳見 [telegram/README.md](telegram/README.md)。
+
 ## English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/taiwan-disaster-dispatch)](https://github.com/thorughbred78ai-svg/taiwan-disaster-dispatch/releases) [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
@@ -232,6 +236,10 @@ The global allocator is [mimalloc](https://github.com/microsoft/mimalloc) (featu
 - Demo records are synthetic; for real use, reset and enter real data, or back up and remove `data/state.json` to start empty
 
 <!-- related-projects -->
+## Telegram query & push example
+
+[`telegram/`](telegram/) contains a standard-library Python bot example: read-only `/stats`, `/demands`, `/supplies`, `/urgent` queries plus new-need subscription pushes. Token via environment only, chat-ID allow-list; see [telegram/README.md](telegram/README.md).
+
 ## AI Agent / Skill / MCP
 
 AI Agent 使用說明見 [SKILL.md](SKILL.md)（用途、觸發時機、端點表、curl 範例、限制與安全）；完整 API 說明見 [docs/API.md](docs/API.md)；MCP 調用方式（本 repo 未內建 MCP server，以 HTTP 呼叫或通用 wrapper 映射）見 [mcp/README.md](mcp/README.md)。服務本機位址 `http://127.0.0.1:8909`，呼叫前先 `curl http://127.0.0.1:8909/api/health`。
