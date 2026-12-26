@@ -1,3 +1,19 @@
+# Taiwan Disaster Dispatch — Match needs with supply, fast
+
+> **Pain point:** Disaster needs and offers are coordinated by phone and chat. This matches demand with central/local/civil supply, tracks status and shows gaps on a map.
+
+[English](#english) | [繁體中文](#zh-tw)
+
+**One-line install:** `git clone https://github.com/thorughbred78ai-svg/taiwan-disaster-dispatch && cd taiwan-disaster-dispatch && cargo run --release → http://127.0.0.1:8909`
+
+![screenshot](docs/screenshot.png)
+
+**Ecosystem:** [Taiwan GIS AI](https://github.com/thorughbred78ai-svg/taiwan-gis-ai) · [Gov Data MCP](https://github.com/thorughbred78ai-svg/taiwan-gov-data-mcp) · [Showcase](https://thorughbred78ai-svg.github.io/)
+
+---
+
+<a id="zh-tw"></a>
+
 # 台灣災害統一調度媒合平台（taiwan-disaster-dispatch）
 
 [繁體中文](#繁體中文) | [English](#english)
