@@ -1093,7 +1093,7 @@ async fn make_listener(addr: &str) -> std::io::Result<tokio::net::TcpListener> {
         std_listener.set_nonblocking(true)?;
         tokio::net::TcpListener::from_std(std_listener)
     } else {
-        tokio::net::TcpListener::bind(addr).await
+        tokio::net::TcpListener::bind(&addr).await
     }
 }
 
@@ -1116,12 +1116,15 @@ async fn main() {
         .route("/api/demo/reset", post(reset_demo))
         .layer(DefaultBodyLimit::max(MAX_BODY))
         .with_state(state);
-    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+    let addr = std::env::var("BIND_ADDR").unwrap_or_else(|_| format!("127.0.0.1:{port}"));
     println!("taiwan-disaster-dispatch listening on http://{addr}");
-    let listener = make_listener(&addr.to_string()).await.expect("bind");
+    let listener = match make_listener(&addr).await {
+        Ok(v) => v,
+        Err(e) => { eprintln!("error: cannot bind {addr}: {e} (address already in use or invalid; set PORT or BIND_ADDR to a free address)"); std::process::exit(1); }
+    };
     spawn_idle_exit();
     let app = app.layer(axum::middleware::from_fn(track_activity));
-    axum::serve(listener, app).await.expect("serve");
+    if let Err(e) = axum::serve(listener, app).await { eprintln!("error: server failed: {e}"); std::process::exit(1); }
 }
 
 // ------------------------------------------------------------------- tests
