@@ -35,7 +35,7 @@ Rust axum 單一服務（綁 `127.0.0.1:8909`，前端內嵌 binary、免金鑰�
 - **災區需求發布**：縣市（內建 22 縣市）／鄉鎮市區／區域地點、類別（人力／物品／設備）、品項、數量與單位、急迫度（緊急／高／中／低）、狀態追蹤
 - **支援供給登記**：來源（中央機關／地方政府／民間團體／民眾）、單位名稱、所在縣市、類別、品項、數量單位、可到達時間（小時或說明）
 - **媒合配對**：依類別（須相同）、品項相似度（中文 bigram）、同縣市／同區域、可覆蓋數量與到達時間評分建議；確認媒合即扣減需求剩餘量與供給可用量，取消媒合自動歸還；狀態流轉 待媒合 → 已媒合 → 配送中 → 完成（或取消）
-- **地圖呈現**：Leaflet + OpenStreetMap／國土測繪中心 NLSC 底圖切換，需求點以縣市中心座標呈現、依急迫度著色（紅／橘／黃／藍）
+- **地圖呈現**：MapLibre GL JS + OpenStreetMap／國土測繪中心 NLSC 底圖切換，需求點以縣市中心座標呈現、依急迫度著色（紅／橘／黃／藍）
 - **統計儀表板**：未結需求、缺口、媒合覆蓋率、可用供給、媒合件數、緊急需求；依類別與依縣市的「需求－已媒合－缺口－供給可用」對照表
 - **個資最小化**：聯絡方式選填，公開頁面與 API 一律遮蔽（信箱 `a***@example.org`、電話僅留末 3 碼）；原則上僅於媒合確認後，由調度人員將聯絡方式提供給媒合對方。本機無登入版本不經 HTTP 回傳原始聯絡方式
 - **示範資料**：首次啟動自動載入花蓮光復／馬太鞍情境啟發的**合成示範資料**（6 筆需求＋6 筆供給，皆標「示範」），頁首可一鍵重設；非真實需求或供給
@@ -154,7 +154,7 @@ A single Rust axum service (bound to `127.0.0.1:8909`, front end embedded in the
 - **Publish disaster-area needs**: county/city (all 22 built in), township/district, area/place, category (manpower / goods / equipment), item, quantity and unit, urgency (critical / high / medium / low), status tracking
 - **Register support offers**: provider type (central agency / local government / civil group / member of the public), organisation name, home county/city, category, item, quantity and unit, arrival time (hours or a note)
 - **Matching**: candidates scored by category (must match), item similarity (Chinese-aware bigrams), same county / region, coverable quantity and arrival time; confirming a match deducts the demand remainder and the supply availability, cancelling returns both; status flow pending -> matched -> delivering -> completed (or cancelled)
-- **Map**: Leaflet with OpenStreetMap / NLSC (National Land Surveying and Mapping Center) basemap switch; demand points at county/city centres, coloured by urgency (red / orange / yellow / blue)
+- **Map**: MapLibre GL JS with OpenStreetMap / NLSC (National Land Surveying and Mapping Center) basemap switch; demand points at county/city centres, coloured by urgency (red / orange / yellow / blue)
 - **Dashboard**: open needs, gap, match coverage, available offers, match count, critical needs; gap tables by category and by county/city (needed - matched - gap - supply available)
 - **Data minimisation**: contact details are optional and always masked on public pages and in the API (email `a***@example.org`, phone keeps only the last 3 digits); in principle dispatchers share contacts only with the matched counterpart after confirmation. This no-login local build never returns raw contacts over HTTP
 - **Demo data**: first run seeds a **synthetic demo scenario** inspired by Hualien Guangfu / Matai'an (6 needs + 6 offers, all marked Demo), resettable from the header; not real needs or offers
@@ -267,3 +267,8 @@ For AI agents: see [SKILL.md](SKILL.md), [docs/API.md](docs/API.md), and [mcp/RE
 - 台灣水資源開放系列入口 / Taiwan Water Open Series portal: https://github.com/thorughbred78ai-svg/taiwan-water-open-series
 - 全部公開專案 / All public projects: https://github.com/thorughbred78ai-svg?tab=repositories
 - 創作者 / Creator: HHHuang（MIT License）
+
+## 地圖引擎 / Map engine
+
+- 繁體中文：互動地圖使用 MapLibre GL JS 4.7.1 與 OpenFreeMap 向量圖磚（OpenStreetMap 資料）；NLSC 臺灣通用電子地圖與 WMS 疊圖仍可切換。縮放、拖曳、popup 與搜尋行為維持不變；無資料或無法判讀時不標示安全。
+- English: Interactive maps use MapLibre GL JS 4.7.1 with OpenFreeMap vector tiles (OpenStreetMap data); NLSC e-Map raster and WMS overlays remain switchable. Zoom, pan, popups and search are preserved; missing or cannot-judge data is never shown as safe.
