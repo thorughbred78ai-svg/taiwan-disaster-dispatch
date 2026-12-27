@@ -36,6 +36,7 @@ Rust axum 單一服務（綁 `127.0.0.1:8909`，前端內嵌 binary、免金鑰�
 - **支援供給登記**：來源（中央機關／地方政府／民間團體／民眾）、單位名稱、所在縣市、類別、品項、數量單位、可到達時間（小時或說明）
 - **媒合配對**：依類別（須相同）、品項相似度（中文 bigram）、同縣市／同區域、可覆蓋數量與到達時間評分建議；確認媒合即扣減需求剩餘量與供給可用量，取消媒合自動歸還；狀態流轉 待媒合 → 已媒合 → 配送中 → 完成（或取消）
 - **地圖呈現**：MapLibre GL JS + OpenStreetMap／國土測繪中心 NLSC 底圖切換，需求點以縣市中心座標呈現、依急迫度著色（紅／橘／黃／藍）
+- **即時影像面板**：地圖下方提供來源站連結入口（新分頁開啟、標示來源）——[水利署防災即時影像 tw.live/wra](https://tw.live/wra/)（河川／水門／滯洪池影像，派遣前先確認水勢）與[即時影像監視器 tw.live](https://tw.live/)（派遣路線與災區周邊現場）；僅連結、不內嵌或轉播串流，不假造座標或畫面
 - **統計儀表板**：未結需求、缺口、媒合覆蓋率、可用供給、媒合件數、緊急需求；依類別與依縣市的「需求－已媒合－缺口－供給可用」對照表
 - **個資最小化**：聯絡方式選填，公開頁面與 API 一律遮蔽（信箱 `a***@example.org`、電話僅留末 3 碼）；原則上僅於媒合確認後，由調度人員將聯絡方式提供給媒合對方。本機無登入版本不經 HTTP 回傳原始聯絡方式
 - **示範資料**：首次啟動自動載入花蓮光復／馬太鞍情境啟發的**合成示範資料**（6 筆需求＋6 筆供給，皆標「示範」），頁首可一鍵重設；非真實需求或供給
@@ -127,6 +128,7 @@ curl http://127.0.0.1:8909/                                      # 首次連線�
 - **非官方工具**：不取代 119／110 與災害應變中心；媒合建議僅供調度人員參考，確認前請人工核實需求真實性與供給可用性
 - 僅綁 `127.0.0.1`、**無登入與權限控管**；對外部署前必須自行加反向代理、登入、存取控制與稽核，並評估個資法遵循（聯絡方式揭示原則見上）
 - 地圖需求點為縣市中心座標（同縣市多筆略為偏移），非實際地址定位；不蒐集精確住址
+- 即時影像僅為來源站連結入口（tw.live/wra、tw.live），本專案不內嵌、不轉播、不儲存影像；可用性與內容以來源站為準，看不到畫面或無法判讀不代表安全
 - 數量加總跨單位僅供概覽；媒合評分是啟發式（品項相似度／區域／數量／到達時間），非最佳化求解
 - 單機 JSON 持久化，適合小規模調度；大規模或多人同時編輯請改資料庫與交易控制
 - 示範資料為合成情境，正式使用前請以「重設示範資料」後改登真實資料，或刪除 `data/state.json` 後以空白狀態啟動前先備份
@@ -155,6 +157,7 @@ A single Rust axum service (bound to `127.0.0.1:8909`, front end embedded in the
 - **Register support offers**: provider type (central agency / local government / civil group / member of the public), organisation name, home county/city, category, item, quantity and unit, arrival time (hours or a note)
 - **Matching**: candidates scored by category (must match), item similarity (Chinese-aware bigrams), same county / region, coverable quantity and arrival time; confirming a match deducts the demand remainder and the supply availability, cancelling returns both; status flow pending -> matched -> delivering -> completed (or cancelled)
 - **Map**: MapLibre GL JS with OpenStreetMap / NLSC (National Land Surveying and Mapping Center) basemap switch; demand points at county/city centres, coloured by urgency (red / orange / yellow / blue)
+- **Live camera panel**: source-site links below the map (open in a new tab, source labelled) — [Water Resources Agency disaster-prevention live cameras at tw.live/wra](https://tw.live/wra/) (rivers / sluice gates / detention ponds; check water conditions before dispatch) and the [tw.live live camera monitor](https://tw.live/) (dispatch routes and conditions around the affected area); links only — no embedded or relayed streams, and no fabricated coordinates or imagery
 - **Dashboard**: open needs, gap, match coverage, available offers, match count, critical needs; gap tables by category and by county/city (needed - matched - gap - supply available)
 - **Data minimisation**: contact details are optional and always masked on public pages and in the API (email `a***@example.org`, phone keeps only the last 3 digits); in principle dispatchers share contacts only with the matched counterpart after confirmation. This no-login local build never returns raw contacts over HTTP
 - **Demo data**: first run seeds a **synthetic demo scenario** inspired by Hualien Guangfu / Matai'an (6 needs + 6 offers, all marked Demo), resettable from the header; not real needs or offers
@@ -247,6 +250,7 @@ The global allocator is [mimalloc](https://github.com/microsoft/mimalloc) (featu
 - **Unofficial tool**: it does not replace 119 / 110 or disaster response centers; match suggestions are decision support only — verify need authenticity and offer availability before confirming
 - Bound to `127.0.0.1` with **no login or access control**; before any public deployment add a reverse proxy, authentication, authorisation and audit logging, and assess personal-data-law compliance (contact-reveal principle above)
 - Map points are county/city centres (multiple needs in one county are slightly offset), not street-address geocoding; precise home addresses are not collected
+- Live cameras are links to the source sites only (tw.live/wra, tw.live); this project does not embed, relay or store video. Availability and content are governed by the source sites, and a missing or unreadable feed does not mean an area is safe
 - Cross-unit quantity totals are indicative only; match scoring is a heuristic (item similarity / region / quantity / arrival time), not an optimiser
 - Single-host JSON persistence suits small-scale dispatch; for large scale or concurrent editors, move to a database with transactions
 - Demo records are synthetic; for real use, reset and enter real data, or back up and remove `data/state.json` to start empty

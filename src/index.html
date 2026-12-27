@@ -749,6 +749,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px
 .msg{min-height:20px;font-size:14px}.msg.err{color:var(--accent)}.msg.ok{color:var(--accent2)}
 footer{color:var(--muted);font-size:13px;text-align:center;padding:8px 16px 28px;line-height:1.7}
 .scroll{overflow-x:auto}
+.live-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:10px}
+.live-card{border:1px solid var(--line);border-radius:10px;padding:14px;background:#f8fafc}
+.live-card h3{margin:0 0 6px;font-size:16px}.live-card p{margin:0 0 8px;color:var(--muted);font-size:13px;line-height:1.6}
+.live-src{font-size:12px;color:var(--muted);margin-bottom:10px;word-break:break-all}
+.live-link{display:inline-block;background:var(--blue);color:#fff;text-decoration:none;border-radius:8px;padding:8px 14px;font-size:14px}
+.live-link:hover{text-decoration:underline}
 @media(max-width:640px){header h1{font-size:20px}#map{height:320px}}
 </style>
 </head>
@@ -787,6 +793,26 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:8px 16px 28px
     <div id="map"></div>
     <div class="legend" id="legend"></div>
     <p class="hint" data-i18n="mapHint"></p>
+  </section>
+
+  <section class="card" id="panel-live">
+    <h2 data-i18n="liveTitle"></h2>
+    <p class="hint" data-i18n="liveHint"></p>
+    <div class="live-grid">
+      <div class="live-card">
+        <h3 data-i18n="liveWraTitle"></h3>
+        <p data-i18n="liveWraDesc"></p>
+        <div class="live-src" data-i18n="liveWraSource"></div>
+        <a class="live-link" href="https://tw.live/wra/" target="_blank" rel="noopener noreferrer" data-i18n="liveOpen"></a>
+      </div>
+      <div class="live-card">
+        <h3 data-i18n="liveTwTitle"></h3>
+        <p data-i18n="liveTwDesc"></p>
+        <div class="live-src" data-i18n="liveTwSource"></div>
+        <a class="live-link" href="https://tw.live/" target="_blank" rel="noopener noreferrer" data-i18n="liveOpen"></a>
+      </div>
+    </div>
+    <p class="hint" data-i18n="liveNote"></p>
   </section>
 
   <nav class="tabs">
@@ -868,6 +894,10 @@ resetDemo:"重設示範資料",disclaimer:"非官方平台聲明：本平台為�
 privacy:"個資最小化：聯絡方式選填，公開頁面與 API 一律遮蔽顯示；原則上僅於媒合確認後，由調度人員將聯絡方式提供給媒合對方。本機無登入版本不經 HTTP 回傳原始聯絡方式；對外部署前請加登入與存取控制。",
 dashboard:"統計儀表板",byCategory:"依類別缺口",byCounty:"依縣市缺口",unitNote:"數量採各筆紀錄自身單位；跨單位加總僅供概覽，請以同品項／同單位明細判讀。",
 mapTitle:"需求地圖",basemap:"底圖",mapHint:"需求點以縣市中心座標呈現（內建 22 縣市座標），顏色依急迫度；點選標記看明細。底圖可切換 OpenStreetMap／國土測繪中心 NLSC。",
+liveTitle:"即時影像（派遣前現場確認）",liveHint:"調度人力與物資前，先看河川、水門、滯洪池等現場影像，確認水勢與道路狀況再派遣，避免人員與車輛進入危險區域。",
+liveWraTitle:"水利署防災即時影像",liveWraDesc:"河川、水門、滯洪池等水利設施即時影像入口，適合淹水與水勢研判時先行查看。",liveWraSource:"來源：tw.live/wra（水利署防災即時影像）",
+liveTwTitle:"即時影像監視器",liveTwDesc:"全台即時影像監視器入口，可輔助查看派遣路線與災區周邊現場狀況。",liveTwSource:"來源：tw.live（即時影像監視器）",
+liveOpen:"開啟即時影像（新分頁）",liveNote:"本面板僅提供來源站連結入口，不內嵌、不轉播影像，也不假造串流、座標或畫面；影像可用性、更新頻率與內容以來源站為準。看不到畫面或無法判讀不代表安全，派遣決策仍須依災害應變中心與現場回報確認。",
 tabDemands:"災區需求",tabSupplies:"支援供給",tabMatching:"媒合配對",
 demandFormTitle:"發布災區需求",supplyFormTitle:"登記支援供給",matchingTitle:"建議媒合與配對確認",
 matchingHint:"依類別（須相同）、品項相似度、同縣市／同區域、可覆蓋數量與可到達時間評分建議；確認媒合後即扣減需求剩餘量與供給可用量。",
@@ -894,6 +924,10 @@ resetDemo:"Reset demo data",disclaimer:"Unofficial platform notice: this is a co
 privacy:"Data minimisation: contact details are optional and always masked on public pages and in the API. In principle, dispatchers share contact details only with the matched counterpart after a match is confirmed. This no-login local build never returns raw contacts over HTTP; add authentication and access control before any public deployment.",
 dashboard:"Dashboard",byCategory:"Gap by category",byCounty:"Gap by county / city",unitNote:"Quantities use each record's own unit; cross-unit totals are indicative only. Judge by same-item, same-unit detail rows.",
 mapTitle:"Needs map",basemap:"Basemap",mapHint:"Demand points use built-in county/city centre coordinates (all 22), coloured by urgency; click a marker for detail. Switch the basemap between OpenStreetMap and NLSC (National Land Surveying and Mapping Center).",
+liveTitle:"Live cameras (check the scene before dispatch)",liveHint:"Before dispatching people and supplies, check live views of rivers, sluice gates and detention ponds to confirm water conditions and road access, and keep crews and vehicles out of danger areas.",
+liveWraTitle:"Water Resources Agency disaster-prevention live cameras",liveWraDesc:"Entry point for live views of rivers, sluice gates, detention ponds and other water facilities; check here first when judging flooding and water levels.",liveWraSource:"Source: tw.live/wra (Water Resources Agency disaster-prevention live cameras)",
+liveTwTitle:"Live camera monitor",liveTwDesc:"Entry point for live cameras across Taiwan; useful for checking dispatch routes and conditions around the affected area.",liveTwSource:"Source: tw.live (live camera monitor)",
+liveOpen:"Open live cameras (new tab)",liveNote:"This panel only links to the source sites. It does not embed or relay video, and does not fabricate streams, coordinates or imagery; availability, refresh rate and content are governed by the source sites. A missing or unreadable feed does not mean an area is safe; dispatch decisions must still follow the disaster response center and on-site reports.",
 tabDemands:"Disaster needs",tabSupplies:"Support offers",tabMatching:"Matching",
 demandFormTitle:"Publish a disaster-area need",supplyFormTitle:"Register a support offer",matchingTitle:"Suggested matches and confirmation",
 matchingHint:"Candidates are scored by category (must match), item similarity, same county / region, coverable quantity and arrival time. Confirming a match deducts the demand remainder and the supply availability.",
