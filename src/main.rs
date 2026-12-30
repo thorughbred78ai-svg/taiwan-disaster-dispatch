@@ -16,8 +16,7 @@
 // Global allocator: mimalloc (feature `mimalloc`, on by default;
 // build with --no-default-features to fall back to the system allocator).
 #[cfg(feature = "mimalloc")]
-#[global_allocator]
-static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+service_core::define_global_allocator!();
 
 use axum::{
     extract::{DefaultBodyLimit, Path, Query, State},
@@ -1050,58 +1049,6 @@ async fn reset_demo(State(st): State<Shared>) -> Response {
 }
 
 // ------------------------------------------- socket activation + idle exit
-static LAST_ACTIVITY: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-
-async fn track_activity(
-    req: axum::extract::Request,
-    next: axum::middleware::Next,
-) -> Response {
-    LAST_ACTIVITY.store(now_secs(), std::sync::atomic::Ordering::Relaxed);
-    let resp = next.run(req).await;
-    LAST_ACTIVITY.store(now_secs(), std::sync::atomic::Ordering::Relaxed);
-    resp
-}
-
-fn spawn_idle_exit() {
-    LAST_ACTIVITY.store(now_secs(), std::sync::atomic::Ordering::Relaxed);
-    let timeout: u64 = std::env::var("IDLE_TIMEOUT_SECS")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(600);
-    if timeout == 0 {
-        return;
-    }
-    std::thread::spawn(move || loop {
-        std::thread::sleep(std::time::Duration::from_secs(1));
-        let last = LAST_ACTIVITY.load(std::sync::atomic::Ordering::Relaxed);
-        if now_secs().saturating_sub(last) >= timeout {
-            println!("idle timeout ({timeout}s) reached, exiting");
-            std::process::exit(0);
-        }
-    });
-}
-
-async fn make_listener(addr: &str) -> std::io::Result<tokio::net::TcpListener> {
-    let listen_fds: i32 = std::env::var("LISTEN_FDS")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(0);
-    #[cfg(unix)]
-    return if listen_fds >= 1 {
-        use std::os::unix::io::FromRawFd;
-        // SAFETY: systemd socket activation passes the listening socket as fd 3.
-        let std_listener = unsafe { std::net::TcpListener::from_raw_fd(3) };
-        std_listener.set_nonblocking(true)?;
-        tokio::net::TcpListener::from_std(std_listener)
-    } else {
-        tokio::net::TcpListener::bind(&addr).await
-    };
-    #[cfg(not(unix))]
-    {
-        let _ = listen_fds;
-        tokio::net::TcpListener::bind(&addr).await
-    }
-}
 
 #[tokio::main]
 async fn main() {
@@ -1122,15 +1069,18 @@ async fn main() {
         .route("/api/demo/reset", post(reset_demo))
         .layer(DefaultBodyLimit::max(MAX_BODY))
         .with_state(state);
-    let addr = std::env::var("BIND_ADDR").unwrap_or_else(|_| format!("127.0.0.1:{port}"));
+    let addr = service_core::resolve_bind(std::env::var("BIND_ADDR").ok().as_deref(), None, port);
     println!("taiwan-disaster-dispatch listening on http://{addr}");
-    let listener = match make_listener(&addr).await {
+    let listener = match service_core::runtime::make_listener(&addr).await {
         Ok(v) => v,
         Err(e) => { eprintln!("error: cannot bind {addr}: {e} (address already in use or invalid; set PORT or BIND_ADDR to a free address)"); std::process::exit(1); }
     };
-    spawn_idle_exit();
-    let app = app.layer(axum::middleware::from_fn(track_activity));
-    if let Err(e) = axum::serve(listener, app).await { eprintln!("error: server failed: {e}"); std::process::exit(1); }
+    let activity = std::sync::Arc::new(service_core::Activity::new());
+    let idle_secs = service_core::idle_secs_from_env();
+    let app = service_core::runtime::with_activity_tracking(app, activity.clone());
+    if let Err(e) = axum::serve(listener, app)
+        .with_graceful_shutdown(service_core::runtime::shutdown_signal(activity, idle_secs))
+        .await { eprintln!("error: server failed: {e }"); std::process::exit(1); }
 }
 
 // ------------------------------------------------------------------- tests
