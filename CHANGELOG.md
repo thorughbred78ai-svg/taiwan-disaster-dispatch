@@ -4,6 +4,7 @@ All notable changes to taiwan-disaster-dispatch are documented here.
 Format: Keep a Changelog; versioning: SemVer.
 
 ## [Unreleased]
+- Emergency-team workflow API (alert/notify/dispatch/evacuate/recovery, human approval).
 - hh-spec-v2 unified-spec migration (docs/CI/checker; no behaviour change).
 
 ## Unreleased
