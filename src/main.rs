@@ -35,6 +35,7 @@ use std::{
 };
 
 mod ai_feature;
+mod dispatch_plan;
 mod ai_status;
 #[allow(dead_code)]
 mod pmtiles;
@@ -1118,6 +1119,7 @@ async fn main() {
         .route("/api/ai/task", axum::routing::post(ai_task_h))
         .route("/api/evidence", axum::routing::get(evidence_h))
         .route("/api/pmtiles", axum::routing::get(pmtiles_info_h))
+        .route("/api/dispatch/plan", post(dispatch_plan::api_plan))
         .route("/api/health", get(health))
         .route("/api/counties", get(api_counties))
         .route("/api/demands", get(list_demands).post(create_demand))
