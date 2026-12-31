@@ -827,6 +827,49 @@ div[style*="background:#f6f8fa"],div[style*="background:#ecfeff"],div[style*="ba
     <button id="resetDemo" type="button" data-i18n="resetDemo"></button>
   </div>
 <button id="themeToggle" type="button" aria-label="日間／夜間切換 Theme toggle">夜間 / Dark</button></header>
+<!-- hh-homepage-entry-v1: homepage entry for recently added API features; synthetic example, editable; cannot_judge is never safe. -->
+<section id="hh-homepage-entry" class="card" style="margin:16px;padding:14px;border:1px solid var(--border,#8884);border-radius:12px;background:var(--surface,transparent);color:var(--text,inherit)" aria-label="New feature entry">
+<h2>新增功能入口 / New feature entry</h2>
+<p>範例為合成示範資料，可修改後執行；請勿輸入機密／個資。cannot_judge 不代表安全，結果須專家／人工最終判斷。Examples are synthetic and editable; do not enter confidential or personal data. cannot_judge is never safe; expert/human final judgment required.</p>
+<div style="margin-top:12px"><h3>調度計畫 / Dispatch plan</h3><p>嚴重度優先、greedy 分配、ETA、人工核准閘門、稽核鏈；未核准不得派發。Severity priority, greedy allocation, ETA, human-approval gate, audit chain.</p>
+<label>輸入 JSON / Input JSON<textarea id="hhEntryInput0" rows="6" style="width:100%;box-sizing:border-box">{
+ &quot;demands&quot;: [
+  {
+   &quot;id&quot;: &quot;d1&quot;,
+   &quot;resource&quot;: &quot;water&quot;,
+   &quot;quantity&quot;: 10,
+   &quot;severity&quot;: 9,
+   &quot;vulnerable&quot;: 20,
+   &quot;wait_minutes&quot;: 30
+  }
+ ],
+ &quot;supplies&quot;: [
+  {
+   &quot;id&quot;: &quot;s1&quot;,
+   &quot;resource&quot;: &quot;water&quot;,
+   &quot;quantity&quot;: 6,
+   &quot;distance_km&quot;: 12,
+   &quot;speed_kmh&quot;: 30
+  }
+ ],
+ &quot;human_approved&quot;: false
+}</textarea></label>
+<p><button type="button" data-hh-entry="0" data-endpoint="/api/dispatch/plan">執行 / Run</button> <code>POST /api/dispatch/plan</code></p>
+<pre id="hhEntryOut0" style="white-space:pre-wrap;overflow:auto;font-size:13px">尚未執行 / Not run yet</pre></div>
+<div style="margin-top:12px"><h3>水患應變小組 / Emergency team</h3><p>警戒分期與通報／調度／疏散／復原任務；草稿，非官方警戒或疏散命令，通報須人工核准。Alert phases and notify/dispatch/evacuate/recovery tasks; draft only, human approval required.</p>
+<label>輸入 JSON / Input JSON<textarea id="hhEntryInput1" rows="6" style="width:100%;box-sizing:border-box">{
+ &quot;alert_level&quot;: 3,
+ &quot;affected_people&quot;: 100,
+ &quot;teams_available&quot;: 2,
+ &quot;shelters_open&quot;: 1,
+ &quot;roads_blocked&quot;: 0,
+ &quot;human_approved&quot;: false
+}</textarea></label>
+<p><button type="button" data-hh-entry="1" data-endpoint="/api/emergency-team/workflow">執行 / Run</button> <code>POST /api/emergency-team/workflow</code></p>
+<pre id="hhEntryOut1" style="white-space:pre-wrap;overflow:auto;font-size:13px">尚未執行 / Not run yet</pre></div>
+<script>(function(){document.querySelectorAll('[data-hh-entry]').forEach(function(b){b.addEventListener('click',function(){var i=b.getAttribute('data-hh-entry'),out=document.getElementById('hhEntryOut'+i),body;try{body=JSON.parse(document.getElementById('hhEntryInput'+i).value);}catch(e){out.textContent='cannot_judge: JSON 格式錯誤 / invalid JSON';return;}out.textContent='執行中 / Running…';fetch(b.getAttribute('data-endpoint'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.text().then(function(t){out.textContent='HTTP '+r.status+'\n'+t;});}).catch(function(){out.textContent='cannot_judge: 無法連線 / request failed';});});});})();</script>
+</section>
+
 <main>
   <div class="warn" data-i18n="disclaimer"></div>
   <div class="privacy" data-i18n="privacy"></div>
