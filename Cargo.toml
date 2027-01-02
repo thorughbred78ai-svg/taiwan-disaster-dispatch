@@ -1,6 +1,6 @@
 [package]
 name = "taiwan-disaster-dispatch"
-version = "1.2.0"
+version = "1.3.0"
 edition = "2021"
 description = "Taiwan disaster unified dispatch and matching platform: needs, offers, matching, map and gap dashboard (Rust axum)"
 license = "MIT"

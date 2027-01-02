@@ -29,3 +29,24 @@ On the homepage, use the bilingual **New feature entry** card: edit the syntheti
   輸出僅供決策支援，須經專業／人工最終判斷；不是官方警戒、命令或認證。
 - Most services bind `127.0.0.1` with no login. Add authentication and a permission review before any external deployment.
   多數服務僅綁 `127.0.0.1` 且無登入；對外部署前須加認證與權限審查。
+
+# Synthetic Typhoon Exercise / 合成颱風演練
+
+End-to-end chain: sensor → AI flood forecast → impact → phase → tasks.
+All data synthetic; not an official system, does not replace 119/EOC.
+
+1. Sensor/forecast (taiwan-flood-impact): POST /api/ai-flood/forecast
+   `{"rain_mm":[0,10,30,50,30,10],"channel_capacity_m3s":5,
+     "villages":[{"name":"範例里","population":1000,"address_points":300,"depth_factor":1.0}]}`
+   → peak discharge, depth scenario, affected population estimate.
+2. Event: map forecast to CAP fields (severity Severe, urgency Expected,
+   certainty Likely, affected_population from step 1, depth_m, confidence).
+3. Response: POST /api/response/from-event with that event
+   → phase (response/preparedness/watch/normal), task draft
+   (通報/調度/疏散/收容/復原), human-approval gate, audit hash.
+4. CAP XML: GET /api/response/cap-example for format reference.
+5. Human approves (human_approved=true) before any real notification.
+
+Exercise result (2027-01-02, synthetic): Severe + depth 0.6m +
+affected 2000 + confidence 0.9 → phase=response, tasks drafted,
+approval pending. See docs/DISTRICT-EOC.md for district scenario.
