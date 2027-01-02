@@ -20,7 +20,7 @@
 
 ## 繁體中文
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/taiwan-disaster-dispatch)](https://github.com/thorughbred78ai-svg/taiwan-disaster-dispatch/releases) [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/taiwan-disaster-dispatch)](https://github.com/thorughbred78ai-svg/taiwan-disaster-dispatch/releases) [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 
 ![主畫面截圖 Screenshot](docs/screenshot.png)
 
@@ -48,10 +48,10 @@ Rust axum 單一服務（綁 `127.0.0.1:8909`，前端內嵌 binary、免金鑰�
 
 | 方案 | 查詢結論 |
 |---|---|
-| CivicTech 台東志工管理 | MIT 授權，但定位是志工管理，非災害需求／供給統一調度媒合 |
+| CivicTech 台東志工管理 | MIT OR Apache-2.0 雙授權，但定位是志工管理，非災害需求／供給統一調度媒合 |
 | RescueHero（馬太鞍事件啟發） | Java 專案，授權不明，不宜複製或衍生 |
 | Bifrost 物資專案 | 舊專案，未持續維護，不適合作為現行調度平台基礎 |
-| Sahana Eden | MIT 授權的國外災害管理平台，**借鑑**其需求媒合、捐贈者／志工管理與地圖呈現概念；本專案為獨立實作，未複製其程式碼 |
+| Sahana Eden | MIT OR Apache-2.0 雙授權的國外災害管理平台，**借鑑**其需求媒合、捐贈者／志工管理與地圖呈現概念；本專案為獨立實作，未複製其程式碼 |
 | Ushahidi | AGPL 授權，**僅借鑑**群眾通報地圖的設計概念，不複製任何程式碼（避免 AGPL 義務擴及本 MIT 專案） |
 | HOT（Humanitarian OpenStreetMap Team）工具 | 僅借鑑人道地圖協作概念，未採用其程式碼 |
 
@@ -141,13 +141,13 @@ curl http://127.0.0.1:8909/                                      # 首次連線�
 
 ## English
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/taiwan-disaster-dispatch)](https://github.com/thorughbred78ai-svg/taiwan-disaster-dispatch/releases) [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/taiwan-disaster-dispatch)](https://github.com/thorughbred78ai-svg/taiwan-disaster-dispatch/releases) [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 
 ![Screenshot](docs/screenshot.png)
 
 **Quick start:** `git clone https://github.com/thorughbred78ai-svg/taiwan-disaster-dispatch.git && cd taiwan-disaster-dispatch && cargo run --release`, then open <http://127.0.0.1:8909>. Prebuilt binaries (Linux x86_64) are on [Releases](https://github.com/thorughbred78ai-svg/taiwan-disaster-dispatch/releases).
 
-Creator: HHHuang. License: MIT (see LICENSE).
+Creator: HHHuang. License: MIT OR Apache-2.0 (see LICENSE).
 
 > **Unofficial platform notice:** this is a community-built tool. It **does not replace 119 / 110, county/city disaster response centers, or any official dispatch channel**. In an emergency call 119 first; follow the disaster response center for official manpower and supplies. This platform only helps register, match and track needs and offers; every match still needs dispatcher confirmation.
 
